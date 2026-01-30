@@ -4,7 +4,12 @@
   community.mysql.mysql_db:
     name: "{{ nextcloud_mysql_db }}"
     state: present
-    login_unix_socket: /run/mysqld/mysqld.sock
+    # X
+    # always prefer the unix socket on the target host (falls back to /run/...)
+    login_unix_socket: "{{ unix_socket | default('/run/mysqld/mysqld.sock') }}"
+    login_user: "{{ 'root' if (mariadb_root_password is defined and mariadb_root_password|length > 0) else omit }}"
+    login_password: "{{ mariadb_root_password if (mariadb_root_password is defined and mariadb_root_password|length > 0) else omit }}"
+  become: true
   delegate_to: "{{ nextcloud_mysql_host_delegate }}"
 
 - name: Create Nextcloud MySQL database user
@@ -14,5 +19,10 @@
     password: "{{ nextcloud_mysql_password }}"
     priv: "{{ nextcloud_mysql_db }}.*:ALL"
     state: present
-    login_unix_socket: /run/mysqld/mysqld.sock
+    # X
+    # always prefer the unix socket on the target host (falls back to /run/...)
+    login_unix_socket: "{{ unix_socket | default('/run/mysqld/mysqld.sock') }}"
+    login_user: "{{ 'root' if (mariadb_root_password is defined and mariadb_root_password|length > 0) else omit }}"
+    login_password: "{{ mariadb_root_password if (mariadb_root_password is defined and mariadb_root_password|length > 0) else omit }}"
+  become: true
   delegate_to: "{{ nextcloud_mysql_host_delegate }}"

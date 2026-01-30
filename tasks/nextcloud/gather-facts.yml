@@ -9,7 +9,8 @@
 
 - name: "Nextcloud facts: determine whether instance is to be installed"
   ansible.builtin.set_fact:
-    __nextcloud_do_install: "{{ not __nextcloud_installed.stat.exists }}"
+# X
+    __nextcloud_do_install: "{{ __nextcloud_installed.stat.exists | ternary(False, True) }}"
 
 - name: "Nextcloud facts: get instance status if already installed"
   become: True
@@ -37,14 +38,31 @@
 - name: "Nextcloud facts: set nextcloud_webroot_old based on __nextcloud_version"
   ansible.builtin.set_fact:
     nextcloud_webroot_old: "{{ nextcloud_instance | replace(nextcloud_version, __nextcloud_version) if nextcloud_version in nextcloud_instance else nextcloud_instance }}"
+# X
+- name: "Nextcloud debug: show vars BEFORE upgrade decision"
+  ansible.builtin.debug:
+    msg:
+      __nextcloud_do_install: "{{ __nextcloud_do_install | default('UNDEF') }}"
+      __nextcloud_version: "{{ __nextcloud_version | default('UNDEF') }}"
+      nextcloud_upgrade: "{{ nextcloud_upgrade | default('UNDEF') }}"
+      nextcloud_version: "{{ nextcloud_version | default('UNDEF') }}"
+      __nextcloud_do_upgrade_current: "{{ __nextcloud_do_upgrade | default('UNDEF') }}"
 
 - name: "Nextcloud facts: determine whether installation or upgrade"
   ansible.builtin.set_fact:
-    __nextcloud_do_upgrade: "{{ (not __nextcloud_do_install)
-        and (__nextcloud_version is defined and __nextcloud_version != '')
-        and nextcloud_upgrade
-        and (nextcloud_version is version(__nextcloud_version, '>')) }}"
+# X
+    __nextcloud_do_upgrade: "{{ ((not __nextcloud_do_install)
+        and __nextcloud_version | default() and nextcloud_upgrade
+        and nextcloud_version is version(__nextcloud_version, '>')) | ternary(True, False) }}"
 
+- name: "Nextcloud debug: show vars AFTER upgrade decision"
+  ansible.builtin.debug:
+    msg:
+      __nextcloud_do_install: "{{ __nextcloud_do_install | default('UNDEF') }}"
+      __nextcloud_version: "{{ __nextcloud_version | default('UNDEF') }}"
+      nextcloud_upgrade: "{{ nextcloud_upgrade | default('UNDEF') }}"
+      nextcloud_version: "{{ nextcloud_version | default('UNDEF') }}"
+      __nextcloud_do_upgrade_new: "{{ __nextcloud_do_upgrade }}"
 - name: "Nextcloud facts: determine if config.php exists"
   ansible.builtin.stat:
     path: "{{ nextcloud_symlink }}/config/config.php"

@@ -120,7 +120,7 @@
     user: "{{ nextcloud_http_user }}"
     job: "php -f {{ nextcloud_instance }}/occ app:update --all >/dev/null"
     cron_file: nextcloud
-    state: "{{ nextcloud_app_update_cronjob | ternary('present', 'absent') }}"
+    state: "{{ nextcloud_app_update_cronjob|ternary('present', 'absent') }}"
   tags:
     - role:nextcloud:install
     - role:nextcloud:upgrade
@@ -134,13 +134,21 @@
   tags:
     - role:nextcloud:install
     - role:nextcloud:upgrade
+# X
+#- name: Run apache-php tasks
+#  ansible.builtin.include_tasks: apache-php.yml
+#  when: nextcloud_apache_php | default()
+#  tags:
+#    - role:nextcloud:apache
 
-- name: Run apache-php tasks
-  ansible.builtin.include_tasks: apache-php.yml
-  when:
-    - nextcloud_apache_php 
-  tags:
-    - role:nextcloud:apache
+# X
+- name: copy nginx conf
+  ansible.builtin.template:
+    src: cloud.conf.j2
+    dest: /etc/nginx/conf.d/{{ fqdn }}.conf
+    backup: true
+  notify: restart nginx
+
 
 - name: Copy nextcloud notify script
   ansible.builtin.template:
@@ -151,3 +159,29 @@
     mode: 0755
   tags:
     - role:nextcloud:scripts
+
+# X
+- name: ensure nextcloud is back online
+  ansible.builtin.uri:
+    url: "https://{{ fqdn }}"
+    follow_redirects: safe
+    return_content: true
+  register: httpcontent
+  failed_when: "httpcontent is failed or 'Nextcloud' not in httpcontent.content"
+
+# X
+- name: retrieve instance status
+  become: True
+  become_user: "{{ nextcloud_http_user }}"
+  ansible.builtin.command: php occ status --no-warnings --output=json
+  args:
+    chdir: "{{ nextcloud_webroot }}"
+  changed_when: False
+  check_mode: no
+  register: nextcloud_instance_status
+
+# X
+- name: show instance status for debugging
+  ansible.builtin.debug:
+    var: nextcloud_instance_status
+    verbosity: 2

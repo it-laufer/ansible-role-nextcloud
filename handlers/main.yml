@@ -1,0 +1,75 @@
+---
+# XX
+# --- Apache Handler ---
+- name: Test apache2 config and reload
+  ansible.builtin.command: apache2ctl configtest
+  changed_when: True
+  notify: "reload apache2"
+  when: nextcloud_running_webserver == "apache2"
+  listen: "restart webserver"
+
+- name: Test apache2 config and restart
+  ansible.builtin.command: apache2ctl configtest
+  changed_when: True
+  notify: "restart apache2"
+  when: nextcloud_running_webserver == "apache2"
+
+- name: Reload apache2
+  ansible.builtin.service:
+    name: apache2
+    state: reloaded
+  listen: "reload apache2"
+  when: nextcloud_running_webserver == "apache2"
+
+- name: Restart apache2
+  ansible.builtin.service:
+    name: apache2
+    state: restarted
+  listen: "restart apache2"
+  when: nextcloud_running_webserver == "apache2"
+  notify:
+    - Restart php-fpm
+
+# --- Nginx Handler ---
+
+- name: Test nginx config and reload
+  ansible.builtin.command: nginx -t
+  changed_when: True
+  notify: "reload nginx"
+  when: nextcloud_running_webserver == "nginx"
+  listen: "restart webserver"
+
+- name: Test nginx config and restart
+  ansible.builtin.command: nginx -t
+  changed_when: True
+  notify: "restart nginx"
+  when: nextcloud_running_webserver == "nginx"
+
+- name: Reload nginx
+  ansible.builtin.service:
+    name: nginx
+    state: reloaded
+  listen: "reload nginx"
+  when: nextcloud_running_webserver == "nginx"
+
+- name: Restart nginx
+  ansible.builtin.service:
+    name: nginx
+    state: restarted
+  listen: "restart nginx"
+  when: nextcloud_running_webserver == "nginx"
+  notify:
+    - Restart php-fpm
+
+
+# XX
+- name: Restart nextcloud-notify-push
+  ansible.builtin.service:
+    name: nextcloud-notify-push
+    state: restarted
+
+- name: Restart php-fpm
+  ansible.builtin.service:
+    name: "php{{ nextcloud_php_version }}-fpm"
+    state: restarted
+  when: __nextcloud_php_fpm_bin and __nextcloud_php_fpm_bin.stat.exists
