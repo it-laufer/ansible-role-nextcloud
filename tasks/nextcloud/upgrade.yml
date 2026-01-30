@@ -47,17 +47,6 @@
     - add-missing-primary-keys
   changed_when: True
 
-# X
-- name: Run mime type migrations
-  args:
-    chdir: "{{ nextcloud_instance }}"
-  become: True
-  become_user: "{{ nextcloud_http_user }}"
-  ansible.builtin.command: >
-      php occ maintenance:repair 
-      --include-expensive
-  when: __nextcloud_do_install | bool or __nextcloud_do_upgrade | bool
-
 - name: "Nextcloud upgrade: unset maintenance mode via occ commandline"
   become: True
   become_user: "{{ nextcloud_http_user }}"
